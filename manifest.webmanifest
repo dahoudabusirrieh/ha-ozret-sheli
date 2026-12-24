@@ -1,0 +1,27 @@
+{
+  "background_color": "#fdf1ec",
+  "description": "איפה שמתי כל דבר, קניות ועבודה, פגישות עם תזכורת, משימות והערות",
+  "dir": "rtl",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "he",
+  "name": "העוזרת שלי",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "העוזרת שלי",
+  "start_url": "./",
+  "theme_color": "#c04a68"
+}
