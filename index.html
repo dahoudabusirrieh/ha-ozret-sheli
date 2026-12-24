@@ -168,6 +168,7 @@
     }
     .primary{border:0;background:var(--grad);color:#fff;box-shadow:0 12px 28px rgba(192,74,104,.28)}
     .secondary{border:1px solid var(--border);background:var(--accent-soft);color:var(--accent)}
+    .alarm-btn{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:6px 12px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font-size:13px;font-weight:800;text-decoration:none}
     .danger-btn{border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);background:transparent;color:var(--danger)}
     .full{width:100%}.actions-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
     .empty{border:1.5px dashed var(--border);border-radius:22px;padding:24px 18px;text-align:center;color:var(--dim);line-height:1.65;margin-top:12px;background:color-mix(in srgb,var(--surface) 65%,transparent)}
@@ -648,7 +649,7 @@ function alarmCardHtml(compact=false){
   if(perm==="denied") note='<p class="small bold" style="color:var(--danger)">ההתראות חסומות בהגדרות המכשיר או הדפדפן. האזעקה בתוך האפליקציה עדיין תצלצל כשהיא פתוחה.</p>';
   if(perm==="unsupported") note='<p class="small bold" style="color:var(--danger)">במכשיר הזה אין התראות מערכת, אבל האזעקה בתוך האפליקציה תצלצל כשהיא פתוחה.</p>';
   return '<section class="card" aria-label="אזעקות והתראות"><h3>'+icon("bell")+' אזעקות והתראות</h3>'+
-    '<p class="muted" style="line-height:1.6;margin:0">התזכורת תגיע גם כשהטלפון נעול 🌸 באייפון צריך קודם להוסיף את האפליקציה למסך הבית (כפתור השיתוף ← «הוסף למסך הבית»), לפתוח אותה מהאייקון, ואז ללחוץ «הפעלת התראות». כשהאפליקציה פתוחה, האזעקה גם מצלצלת ומרטטת על המסך.</p>'+note+
+    '<p class="muted" style="line-height:1.6;margin:0">התזכורת תגיע גם כשהטלפון נעול 🌸 באייפון צריך קודם להוסיף את האפליקציה למסך הבית (כפתור השיתוף ← «הוסף למסך הבית»), לפתוח אותה מהאייקון, ואז ללחוץ «הפעלת התראות». כשהאפליקציה פתוחה, האזעקה גם מצלצלת ומרטטת על המסך.</p><p class="muted small" style="line-height:1.6;margin:8px 0 0">רוצה שעון מעורר אמיתי? לחצי ⏰ ליד הפגישה — צריך להתקין פעם אחת את הקיצור «העוזרת שלי מעורר» (דאהוד יעזור).</p>'+note+
     '<div class="actions-row">'+
       '<button class="primary" type="button" data-action="enable-notifications" '+(perm==="unsupported"?"disabled":"")+'>'+icon("bell")+(perm==="granted"?"בדיקת התראות":"הפעלת התראות")+'</button>'+
       '<button class="secondary" type="button" data-action="test-alarm">'+icon("volume")+'בדיקת אזעקה</button>'+
@@ -709,6 +710,12 @@ function shoppingItemHtml(s){
       'כמות: '+esc(s.quantity)+(s.price!==null?' · '+esc(money(s.price))+' ליחידה · סך הכול '+esc(money(lineTotal)):"")+
       (s.bought?' · נקנה':"")+'</div></div>'+editDeleteActions("shopping",s.id)+'</li>';
 }
+function clockAlarmUrl(a){
+  const when=new Date(a.effective||a.startsAt);
+  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(when);
+  const title=String(a.title||"").replace(/[|\r\n]+/g," ").trim().slice(0,60);
+  return "shortcuts://run-shortcut?name="+encodeURIComponent("העוזרת שלי מעורר")+"&input=text&text="+encodeURIComponent(time+"|"+title);
+}
 function appointmentItemHtml(a,now=Date.now()){
   return '<li class="item'+(a.done?" done":"")+'">'+
     '<button class="check-btn'+(a.done?" checked":"")+'" type="button" data-action="toggle-appointment" data-id="'+esc(a.id)+'" aria-label="'+(a.done?"סימון הפגישה כלא הסתיימה":"סימון הפגישה כהסתיימה")+'" aria-pressed="'+a.done+'">'+icon("check")+'</button>'+
@@ -718,7 +725,7 @@ function appointmentItemHtml(a,now=Date.now()){
       '<br><span data-countdown="'+esc(a.effective)+'">'+esc(countdownText(a.effective,now))+'</span>'+
       ' · תזכורת: '+esc((REMIND_OPTIONS.find(o=>o[0]===a.remindBeforeMinutes)||[0,a.remindBeforeMinutes+" דקות לפני"])[1])+
       (a.note?'<br>'+esc(a.note):"")+
-    '</div></div>'+editDeleteActions("appointment",a.id)+'</li>';
+    '</div>'+(!a.done&&new Date(a.effective).getTime()>now?'<a class="alarm-btn" href="'+esc(clockAlarmUrl(a))+'">⏰ שעון מעורר</a>':"")+'</div>'+editDeleteActions("appointment",a.id)+'</li>';
 }
 
 function renderToday(){
