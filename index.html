@@ -1106,21 +1106,29 @@ function playAlarmBurst(){
   unlockAudio();
   if(!audioCtx||audioCtx.state!=="running") return;
   const t0=audioCtx.currentTime+0.02;
-  [880,1174.66,880,1174.66].forEach((freq,i)=>{
+  // Loud alarm-clock style: alternating high tones at near-full gain,
+  // through a compressor so it stays loud without harsh clipping.
+  if(!audioCtx._alarmOut){
+    const comp=audioCtx.createDynamicsCompressor();
+    comp.threshold.value=-18; comp.ratio.value=12;
+    comp.connect(audioCtx.destination);
+    audioCtx._alarmOut=comp;
+  }
+  [1046.5,1567.98,1046.5,1567.98,1046.5,1567.98].forEach((freq,i)=>{
     const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
-    osc.type="sine"; osc.frequency.value=freq;
-    const start=t0+i*0.28;
+    osc.type="triangle"; osc.frequency.value=freq;
+    const start=t0+i*0.24;
     gain.gain.setValueAtTime(0.0001,start);
-    gain.gain.exponentialRampToValueAtTime(0.55,start+0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001,start+0.24);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(start); osc.stop(start+0.26);
+    gain.gain.exponentialRampToValueAtTime(0.95,start+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,start+0.21);
+    osc.connect(gain); gain.connect(audioCtx._alarmOut);
+    osc.start(start); osc.stop(start+0.23);
   });
 }
 function vibrateAlarm(){
   try{
     if(navigator.userActivation&&!navigator.userActivation.hasBeenActive) return;
-    if(navigator.vibrate) navigator.vibrate([350,150,350,150,700]);
+    if(navigator.vibrate) navigator.vibrate([500,200,500,200,900]);
   }catch(e){}
 }
 function notifySystem(title,body,tag){
@@ -1173,6 +1181,7 @@ function queueAlarm(alarm){
 }
 function dismissAlarm(){
   const alarm=alarmQueue[0]; if(!alarm) return;
+  try{ if(window.__ackPush) window.__ackPush(); }catch(e){}
   markFired(alarm.key);
   if(alarm.kind==="snooze"&&new Date(alarm.startsAt).getTime()<=Date.now()){
     markFired(alarm.occKey+":start"); markFired(alarm.occKey+":remind");
@@ -1181,6 +1190,7 @@ function dismissAlarm(){
 }
 function snoozeAlarm(){
   const alarm=alarmQueue[0]; if(!alarm||!alarm.apptId) return;
+  try{ if(window.__ackPush) window.__ackPush(); }catch(e){}
   markFired(alarm.key);
   const appt=state.appointments.find(a=>a.id===alarm.apptId);
   if(appt){
@@ -1576,6 +1586,20 @@ if(window.matchMedia){
     }, 800);
   };
 
+  // Opening/foregrounding the app acknowledges started alarms -> repeats stop.
+  window.__ackPush = function () {
+    try {
+      fetch(PUSH_API + "/ack", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: deviceId() }),
+      }).catch(() => {});
+    } catch (e) {}
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") window.__ackPush();
+  });
+  window.addEventListener("focus", () => window.__ackPush());
+
   window.__enablePush = async function () {
     if (isIOS && !isStandalone) {
       alert("כדי לקבל התראות באייפון, קודם הוסיפי את האפליקציה למסך הבית: כפתור השיתוף ← «הוסף למסך הבית», ואז פתחי אותה מהאייקון ולחצי שוב על «הפעלת התראות».");
@@ -1609,8 +1633,10 @@ if(window.matchMedia){
 
   // Keep the server schedule fresh on open + register SW early in standalone
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  if (typeof Notification !== "undefined" && Notification.permission === "granted")
+  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     window.__syncPushAppointments();
+    window.__ackPush();
+  }
 })();
 /*
 UI wiring (in the existing notifications card):

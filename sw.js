@@ -14,6 +14,13 @@ self.addEventListener("push", (event) => {
     badge: "icon.svg",
     tag: data.tag || "ha-ozret-reminder",
     renotify: true,
+    // Alarm pushes: stay on screen + strong vibration where the OS honors it
+    // (Android yes; iOS ignores vibrate/requireInteraction and uses its own
+    // notification sound/vibration from phone settings).
+    ...(data.alarm ? {
+      requireInteraction: true,
+      vibrate: [500, 200, 500, 200, 800],
+    } : {}),
     dir: "rtl",
     lang: "he",
     data: { url: data.url || "./" },
